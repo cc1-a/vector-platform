@@ -86,13 +86,23 @@ function MeetingContent() {
 
           stream.getTracks().forEach(track => pc.addTrack(track, stream));
 
+          let iceBuffer = [];
+          let iceTimeout = null;
+
           pc.onicecandidate = (event) => {
             if (event.candidate) {
-              channel.send({
-                type: 'broadcast',
-                event: 'signal',
-                payload: { target: targetUserId, sender: myUserId, candidate: event.candidate }
-              });
+              iceBuffer.push(event.candidate);
+              if (!iceTimeout) {
+                iceTimeout = setTimeout(() => {
+                  channel.send({
+                    type: 'broadcast',
+                    event: 'signal',
+                    payload: { target: targetUserId, sender: myUserId, candidates: iceBuffer }
+                  });
+                  iceBuffer = [];
+                  iceTimeout = null;
+                }, 300);
+              }
             }
           };
 
@@ -128,7 +138,7 @@ function MeetingContent() {
         });
 
         channel.on('broadcast', { event: 'signal' }, async (msg) => {
-          const { target, sender, offer, answer, candidate } = msg.payload;
+          const { target, sender, offer, answer, candidate, candidates } = msg.payload;
           if (target !== myUserId) return;
 
           const pc = createPeer(sender);
@@ -149,6 +159,14 @@ function MeetingContent() {
               await pc.addIceCandidate(new RTCIceCandidate(candidate));
             } catch (e) {
               console.error(e);
+            }
+          } else if (candidates) {
+            for (let c of candidates) {
+              try {
+                await pc.addIceCandidate(new RTCIceCandidate(c));
+              } catch (e) {
+                console.error(e);
+              }
             }
           }
         });
