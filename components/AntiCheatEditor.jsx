@@ -2,16 +2,25 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import Editor from '@monaco-editor/react';
 import { toast } from 'react-hot-toast';
+import { createClient } from '@supabase/supabase-js';
 
-export default function AntiCheatEditor({ studentId, taskId }) {
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+const supabase = createClient(supabaseUrl, supabaseKey);
+
+export default function AntiCheatEditor({ studentId, teamId, taskId }) {
   const [files, setFiles] = useState([
     { id: '1', name: 'index.js', content: '// Write your code or report here...\nfunction helloWorld() {\n  console.log("Hello, World!");\n}\n', language: 'javascript' },
     { id: '2', name: 'report.txt', content: 'My project report...\n\nWe implemented feature X...', language: 'plaintext' }
   ]);
   const [activeFileId, setActiveFileId] = useState('1');
   const [warnings, setWarnings] = useState(0);
+  const [syncStatus, setSyncStatus] = useState('Connecting...');
+  
   const editorRef = useRef(null);
   const editTimeoutRef = useRef(null);
+  const channelRef = useRef(null);
+  const skipNextSyncRef = useRef(false);
 
   const activeFile = files.find(f => f.id === activeFileId);
 
@@ -24,6 +33,36 @@ export default function AntiCheatEditor({ studentId, taskId }) {
   };
 
   useEffect(() => {
+    if (!teamId) return;
+
+    const channel = supabase.channel(`editor-${teamId}`, {
+      config: { broadcast: { self: false } }
+    });
+    
+    channelRef.current = channel;
+
+    channel.on('broadcast', { event: 'file-update' }, (msg) => {
+      const { id, content } = msg.payload;
+      skipNextSyncRef.current = true;
+      setFiles(prev => prev.map(f => f.id === id ? { ...f, content } : f));
+    });
+
+    channel.on('broadcast', { event: 'file-created' }, (msg) => {
+      const { newFile } = msg.payload;
+      setFiles(prev => {
+        if (!prev.find(f => f.id === newFile.id)) return [...prev, newFile];
+        return prev;
+      });
+    });
+
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        setSyncStatus('Live Sync Active');
+      } else {
+        setSyncStatus('Sync Disconnected');
+      }
+    });
+
     return () => {
       if (editorRef.current) {
         const editorDomNode = editorRef.current.getDomNode();
@@ -34,8 +73,9 @@ export default function AntiCheatEditor({ studentId, taskId }) {
       if (editTimeoutRef.current) {
         clearTimeout(editTimeoutRef.current);
       }
+      supabase.removeChannel(channel);
     };
-  }, []);
+  }, [teamId]);
 
   const logAction = async (type, details, flagged = false, preview = '') => {
     try {
@@ -67,6 +107,20 @@ export default function AntiCheatEditor({ studentId, taskId }) {
 
   const handleChange = (value, event) => {
     setFiles(prev => prev.map(f => f.id === activeFileId ? { ...f, content: value } : f));
+    
+    // Broadcast change
+    if (channelRef.current && !skipNextSyncRef.current) {
+      channelRef.current.send({
+        type: 'broadcast',
+        event: 'file-update',
+        payload: { id: activeFileId, content: value, sender: studentId }
+      });
+    }
+    
+    // Reset skip sync
+    if (skipNextSyncRef.current) {
+      skipNextSyncRef.current = false;
+    }
     
     if (event && event.changes && event.changes.length > 0) {
       const change = event.changes[0];
@@ -116,6 +170,14 @@ export default function AntiCheatEditor({ studentId, taskId }) {
       setFiles(prev => [...prev, newFile]);
       setActiveFileId(newFile.id);
       logAction('FILE_CREATED', `Created file ${filename}`, false, '');
+      
+      if (channelRef.current) {
+        channelRef.current.send({
+          type: 'broadcast',
+          event: 'file-created',
+          payload: { newFile, sender: studentId }
+        });
+      }
     }
   };
 
@@ -173,7 +235,7 @@ export default function AntiCheatEditor({ studentId, taskId }) {
             )}
             <span className="text-emerald-400 flex items-center gap-1">
               <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-              Monitoring Active
+              {syncStatus}
             </span>
           </div>
         </div>
