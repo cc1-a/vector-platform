@@ -141,6 +141,11 @@ export default function AntiCheatEditor({ studentId, teamId, taskId }) {
     }
   };
 
+  const handleManualSave = () => {
+    toast.success('Files saved successfully!');
+    logAction('FILES_SAVED', `Saved all files to workspace`, false, '');
+  };
+
   const getLanguageFromFilename = (name) => {
     if (name.endsWith('.js') || name.endsWith('.jsx')) return 'javascript';
     if (name.endsWith('.ts') || name.endsWith('.tsx')) return 'typescript';
@@ -240,9 +245,18 @@ export default function AntiCheatEditor({ studentId, teamId, taskId }) {
           </div>
         </div>
 
-        {/* Breadcrumbs */}
-        <div className="flex items-center px-4 h-6 bg-[#1e1e1e] text-[13px] text-[#cccccc] shadow-[0_2px_4px_-2px_rgba(0,0,0,0.5)] z-10">
-          vector-platform <span className="mx-1 text-[#858585]">&gt;</span> src <span className="mx-1 text-[#858585]">&gt;</span> {activeFile?.name}
+        {/* Breadcrumbs & Actions */}
+        <div className="flex items-center justify-between px-4 h-8 bg-[#1e1e1e] text-[13px] text-[#cccccc] shadow-[0_2px_4px_-2px_rgba(0,0,0,0.5)] z-10 border-b border-[#252526]">
+          <div>
+            vector-platform <span className="mx-1 text-[#858585]">&gt;</span> src <span className="mx-1 text-[#858585]">&gt;</span> {activeFile?.name}
+          </div>
+          <button 
+            onClick={handleManualSave}
+            className="flex items-center gap-1.5 px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded shadow transition-colors"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>
+            Save Files
+          </button>
         </div>
 
         {/* Editor Instance */}
