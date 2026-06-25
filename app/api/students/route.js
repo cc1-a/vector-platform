@@ -21,6 +21,8 @@ export async function GET(request) {
     if (onboarded === 'true') result = result.filter((s) => s.onboardingComplete === true);
     if (onboarded === 'false') result = result.filter((s) => s.onboardingComplete === false);
 
+    result.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { numeric: true }));
+
     return NextResponse.json({ success: true, data: result, error: null });
   } catch (err) {
     return NextResponse.json({ success: false, data: null, error: err.message }, { status: 500 });
