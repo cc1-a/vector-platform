@@ -18,8 +18,8 @@ export default function StudentEditorPage() {
       .then(data => {
         let currentStudent = null;
         if (authUser.startsWith('student')) {
-          const num = authUser.replace('student', '');
-          currentStudent = data.data.find(s => s.email === `mock${num}@uni.lk`);
+          const num = parseInt(authUser.replace('student', ''), 10) - 1;
+          currentStudent = data.data[num];
         } else {
           currentStudent = data.data.find(s => s.id === authUser);
         }

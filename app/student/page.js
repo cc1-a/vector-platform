@@ -39,8 +39,8 @@ function StudentDashboardContent() {
         }
 
         if (resolvedId && resolvedId.startsWith('student')) {
-          const num = resolvedId.replace('student', '');
-          currentStudent = stData.data.find(s => s.email === `mock${num}@uni.lk`);
+          const num = parseInt(resolvedId.replace('student', ''), 10) - 1;
+          currentStudent = stData.data[num];
         } else if (resolvedId) {
           currentStudent = stData.data.find(s => s.id === resolvedId);
         } else {
