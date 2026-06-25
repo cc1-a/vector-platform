@@ -18,18 +18,60 @@ export default function AntiCheatEditor({ studentId, teamId, taskId }) {
   const [syncStatus, setSyncStatus] = useState('Connecting...');
   
   const editorRef = useRef(null);
+  const monacoRef = useRef(null);
   const editTimeoutRef = useRef(null);
   const channelRef = useRef(null);
   const skipNextSyncRef = useRef(false);
+  
+  const decorationsCollectionRef = useRef(null);
+  const remoteCursorsRef = useRef({});
+  const activeFileIdRef = useRef(activeFileId);
+
+  useEffect(() => { activeFileIdRef.current = activeFileId; }, [activeFileId]);
 
   const activeFile = files.find(f => f.id === activeFileId);
 
+  const updateDecorations = useCallback(() => {
+    if (!decorationsCollectionRef.current || !monacoRef.current) return;
+    const newDecorations = Object.entries(remoteCursorsRef.current).map(([senderId, pos]) => {
+      const safeSender = senderId.replace(/[^a-zA-Z0-9]/g, '');
+      const className = safeSender.startsWith('student') ? `remote-cursor-${safeSender}` : 'remote-cursor-student1';
+      return {
+        range: new monacoRef.current.Range(pos.lineNumber, pos.column, pos.lineNumber, pos.column),
+        options: {
+          className: className,
+          isWholeLine: false,
+          stickiness: 1 // Tracked after edits
+        }
+      };
+    });
+    decorationsCollectionRef.current.set(newDecorations);
+  }, []);
+
+  // Clear remote cursors when switching files
+  useEffect(() => {
+    remoteCursorsRef.current = {};
+    if (decorationsCollectionRef.current) decorationsCollectionRef.current.clear();
+  }, [activeFileId]);
+
   const handleEditorDidMount = (editor, monaco) => {
     editorRef.current = editor;
+    monacoRef.current = monaco;
+    decorationsCollectionRef.current = editor.createDecorationsCollection([]);
     const editorDomNode = editor.getDomNode();
     if (editorDomNode) {
       editorDomNode.addEventListener('paste', handlePaste);
     }
+
+    editor.onDidChangeCursorPosition((e) => {
+      if (channelRef.current) {
+        channelRef.current.send({
+          type: 'broadcast',
+          event: 'cursor-update',
+          payload: { fileId: activeFileIdRef.current, position: e.position, sender: studentId }
+        });
+      }
+    });
   };
 
   useEffect(() => {
@@ -53,6 +95,14 @@ export default function AntiCheatEditor({ studentId, teamId, taskId }) {
         if (!prev.find(f => f.id === newFile.id)) return [...prev, newFile];
         return prev;
       });
+    });
+
+    channel.on('broadcast', { event: 'cursor-update' }, (msg) => {
+      const { fileId, position, sender } = msg.payload;
+      if (fileId === activeFileIdRef.current && sender !== studentId) {
+        remoteCursorsRef.current[sender] = position;
+        updateDecorations();
+      }
     });
 
     channel.subscribe((status) => {
