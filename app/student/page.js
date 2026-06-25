@@ -5,6 +5,7 @@ import NavBar from '@/components/NavBar';
 import Link from 'next/link';
 import StudentProfileCard from '@/components/StudentProfileCard';
 import TeamCard from '@/components/TeamCard';
+import StudentStep from '@/components/StudentStep';
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
@@ -280,6 +281,12 @@ function StudentDashboardContent() {
                 <div className="text-3xl font-bold text-emerald-400">{tasks.filter(t => t.status === 'completed').length}</div>
               </div>
             </div>
+          </section>
+        )}
+
+        {team && student && (
+          <section>
+            <StudentStep student={student} team={team} />
           </section>
         )}
         
