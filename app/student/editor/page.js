@@ -4,13 +4,12 @@ import AntiCheatEditor from '@/components/AntiCheatEditor';
 import { useEffect, useState } from 'react';
 
 export default function StudentEditorPage() {
-  const [studentId, setStudentId] = useState('unknown');
+  const [student, setStudent] = useState(null);
   const [teamId, setTeamId] = useState(null);
 
   useEffect(() => {
     // Read local auth cookie/storage to get username
     const authUser = localStorage.getItem('auth_user') || 'student1';
-    setStudentId(authUser);
 
     // Fetch teamId
     fetch('/api/students')
@@ -23,6 +22,7 @@ export default function StudentEditorPage() {
         } else {
           currentStudent = data.data.find(s => s.id === authUser);
         }
+        setStudent(currentStudent);
         if (currentStudent && currentStudent.teamId) {
           setTeamId(currentStudent.teamId);
         }
@@ -31,7 +31,7 @@ export default function StudentEditorPage() {
 
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col font-sans">
-      <NavBar role="student" user={{ name: studentId }} />
+      <NavBar role="student" user={student || { name: 'Loading...' }} />
       
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-6">
         <div>
@@ -41,7 +41,7 @@ export default function StudentEditorPage() {
         
         <div className="flex-1 h-[700px]">
           {teamId ? (
-            <AntiCheatEditor studentId={studentId} teamId={teamId} taskId="task-demo-1" />
+            <AntiCheatEditor studentId={student?.name || 'unknown'} teamId={teamId} taskId="task-demo-1" />
           ) : (
             <div className="flex items-center justify-center h-full text-slate-500">
               Loading team environment...

@@ -1,7 +1,7 @@
 [
   {
     "id": "c38a161a-5106-4699-8a35-d39fa54be871",
-    "name": "Kavisha Perera",
+    "name": "Mock Student 1",
     "email": "kavisha.perera@uni.lk",
     "role": "student",
     "onboardingComplete": true,
@@ -72,7 +72,7 @@
   },
   {
     "id": "85347362-ee2a-4c77-9fa9-236022a43be7",
-    "name": "Nimesh Jayasuriya",
+    "name": "Mock Student 2",
     "email": "nimesh.jayasuriya@uni.lk",
     "role": "student",
     "onboardingComplete": true,
@@ -143,7 +143,7 @@
   },
   {
     "id": "f882c4f7-3923-49b4-8764-f13674b403a8",
-    "name": "Sachini Dissanayake",
+    "name": "Mock Student 3",
     "email": "sachini.dissanayake@uni.lk",
     "role": "student",
     "onboardingComplete": true,
@@ -214,7 +214,7 @@
   },
   {
     "id": "fd097f22-ee20-4187-8008-4ebc97b20826",
-    "name": "Dilshan Rathnayake",
+    "name": "Mock Student 4",
     "email": "dilshan.rathnayake@uni.lk",
     "role": "student",
     "onboardingComplete": true,
@@ -285,7 +285,7 @@
   },
   {
     "id": "d144ff91-9550-4d6b-95a9-4918746ba80c",
-    "name": "Tharindu Wickramasinghe",
+    "name": "Mock Student 5",
     "email": "tharindu.wickramasinghe@uni.lk",
     "role": "student",
     "onboardingComplete": true,
@@ -356,7 +356,7 @@
   },
   {
     "id": "d5bd850b-ab9a-4916-ada4-de7046e8e633",
-    "name": "Lasantha Fernando",
+    "name": "Mock Student 6",
     "email": "lasantha.fernando@uni.lk",
     "role": "student",
     "onboardingComplete": true,
@@ -427,7 +427,7 @@
   },
   {
     "id": "f6d45349-1846-4df3-b8fd-254c005bfc7f",
-    "name": "Amaya Senanayake",
+    "name": "Mock Student 7",
     "email": "amaya.senanayake@uni.lk",
     "role": "student",
     "onboardingComplete": true,
@@ -498,7 +498,7 @@
   },
   {
     "id": "cd3f830b-d44e-44e6-b8fd-32279b0e477c",
-    "name": "Hiruni Kularatne",
+    "name": "Mock Student 8",
     "email": "hiruni.kularatne@uni.lk",
     "role": "student",
     "onboardingComplete": true,
@@ -569,7 +569,7 @@
   },
   {
     "id": "1c6f5dac-6e0f-4365-8e62-49695f703baa",
-    "name": "Ruwan Amarasinghe",
+    "name": "Mock Student 9",
     "email": "ruwan.amarasinghe@uni.lk",
     "role": "student",
     "onboardingComplete": true,
@@ -640,7 +640,7 @@
   },
   {
     "id": "362bac29-1827-49e0-9ea2-f440d3ade3db",
-    "name": "Buddhika Madushanka",
+    "name": "Mock Student 10",
     "email": "buddhika.madushanka@uni.lk",
     "role": "student",
     "onboardingComplete": true,
