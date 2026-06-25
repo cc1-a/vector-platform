@@ -136,7 +136,7 @@ function StudentDashboardContent() {
       } catch (err) {
         console.error(err);
       }
-      router.push(`/meeting/${team.id}?name=${encodeURIComponent(meetingName)}`);
+      router.push(`/meeting/${team.id}?name=${encodeURIComponent(meetingName)}&host=true`);
     }
   };
 

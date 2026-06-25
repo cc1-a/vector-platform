@@ -16,6 +16,7 @@ function MeetingContent() {
 
   const searchParams = useSearchParams();
   const meetingName = searchParams.get('name') || 'Team Meeting';
+  const isHost = searchParams.get('host') === 'true';
 
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -162,6 +163,13 @@ function MeetingContent() {
           }
         });
 
+        channel.on('broadcast', { event: 'meeting-ended' }, () => {
+          if (!isHost && active) {
+             toast('Host ended the meeting. Processing audio...', { icon: 'ℹ️' });
+             endMeeting(false);
+          }
+        });
+
       } catch (err) {
         console.error("Media access error", err);
         toast.error("Could not access camera/microphone");
@@ -202,7 +210,7 @@ function MeetingContent() {
     }
   };
 
-  const endMeeting = async () => {
+  const endMeeting = async (endForAll = false) => {
     if (mediaRecorderRef.current && isRecording) {
       mediaRecorderRef.current.stop();
       setIsRecording(false);
@@ -213,16 +221,18 @@ function MeetingContent() {
     Object.values(peersRef.current).forEach(pc => pc.close());
     peersRef.current = {};
 
-    try {
-      await fetch(`/api/meetings/active?teamId=${teamId}`, { method: 'DELETE' });
-      const channel = supabase.channel(`meeting-status-${teamId}`);
-      channel.subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') {
-           await channel.send({ type: 'broadcast', event: 'meeting-ended', payload: {} });
-           supabase.removeChannel(channel);
-        }
-      });
-    } catch (e) {}
+    if (endForAll) {
+      try {
+        await fetch(`/api/meetings/active?teamId=${teamId}`, { method: 'DELETE' });
+        const channel = supabase.channel(`meeting-status-${teamId}`);
+        channel.subscribe(async (status) => {
+          if (status === 'SUBSCRIBED') {
+             await channel.send({ type: 'broadcast', event: 'meeting-ended', payload: {} });
+             supabase.removeChannel(channel);
+          }
+        });
+      } catch (e) {}
+    }
 
     setIsProcessing(true);
     
@@ -271,6 +281,7 @@ function MeetingContent() {
     useEffect(() => {
       if (videoRef.current && stream) {
         videoRef.current.srcObject = stream;
+        videoRef.current.play().catch(e => console.warn('Autoplay prevented:', e));
       }
     }, [stream]);
 
@@ -319,24 +330,28 @@ function MeetingContent() {
           <div className="flex gap-4">
             <button 
               onClick={() => {
-                if (isRecording) endMeeting();
+                if (isRecording) endMeeting(isHost);
                 else {
-                  fetch(`/api/meetings/active?teamId=${teamId}`, { method: 'DELETE' }).then(() => {
-                    const channel = supabase.channel(`meeting-status-${teamId}`);
-                    channel.subscribe(async (status) => {
-                      if (status === 'SUBSCRIBED') {
-                         await channel.send({ type: 'broadcast', event: 'meeting-ended', payload: {} });
-                         supabase.removeChannel(channel);
-                      }
+                  if (isHost) {
+                    fetch(`/api/meetings/active?teamId=${teamId}`, { method: 'DELETE' }).then(() => {
+                      const channel = supabase.channel(`meeting-status-${teamId}`);
+                      channel.subscribe(async (status) => {
+                        if (status === 'SUBSCRIBED') {
+                           await channel.send({ type: 'broadcast', event: 'meeting-ended', payload: {} });
+                           supabase.removeChannel(channel);
+                        }
+                      });
+                      router.push('/student');
                     });
+                  } else {
                     router.push('/student');
-                  });
+                  }
                 }
               }}
               disabled={isProcessing}
               className="px-6 py-2 bg-rose-600 hover:bg-rose-500 text-white font-medium rounded-xl transition-all shadow-[0_0_15px_rgba(225,29,72,0.4)] flex items-center gap-2"
             >
-              {isProcessing ? 'Processing...' : 'End Meeting'}
+              {isProcessing ? 'Processing...' : (isHost ? 'End Meeting' : 'Leave Meeting')}
             </button>
             
             {isCompleted && (
@@ -385,7 +400,7 @@ function MeetingContent() {
                 )}
               </button>
               <button 
-                onClick={endMeeting}
+                onClick={() => endMeeting(isHost)}
                 className="w-12 h-12 rounded-full bg-rose-600 hover:bg-rose-500 flex items-center justify-center text-white transition-colors shadow-[0_0_15px_rgba(225,29,72,0.4)]"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
