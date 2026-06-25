@@ -74,6 +74,21 @@ export default function StudentStep({ student, team }) {
               {aiData?.participationSummary || "No summary available."}
             </p>
           </div>
+          
+          {aiData?.workingEnvLogs && aiData.workingEnvLogs.length > 0 && (
+            <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700 mt-4 max-h-64 flex flex-col">
+              <h3 className="text-slate-300 text-sm font-semibold uppercase tracking-wider mb-2">Editor Activity Logs</h3>
+              <div className="overflow-y-auto space-y-2 flex-1 pr-2 custom-scrollbar">
+                {aiData.workingEnvLogs.slice(0, 10).map((log, i) => (
+                  <div key={i} className="text-xs p-2 bg-slate-900 rounded border border-slate-800/50">
+                    <span className="text-slate-500 font-mono block mb-1">{new Date(log.timestamp).toLocaleTimeString()}</span>
+                    <span className={`font-semibold ${log.flagged ? 'text-rose-400' : 'text-slate-300'}`}>[{log.type}]</span>{' '}
+                    <span className="text-slate-400">{log.details}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="lg:col-span-2">

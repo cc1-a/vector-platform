@@ -1,35 +1,54 @@
 import { NextResponse } from 'next/server';
-import fs from 'fs/promises';
-import path from 'path';
-
-const LOGS_FILE = path.join(process.cwd(), 'data', 'antiCheatLogs.json');
+import { readDB, insertRecord, updateRecord, findWhere } from '@/lib/db';
+import crypto from 'crypto';
 
 export async function POST(request) {
   try {
     const logData = await request.json();
-    
-    let logs = [];
-    try {
-      const data = await fs.readFile(LOGS_FILE, 'utf-8');
-      logs = JSON.parse(data);
-    } catch (e) {
-      // file might not exist, that's fine
-    }
-
     const newLog = {
       id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
       ...logData
     };
 
-    logs.unshift(newLog); // Add to beginning
-
-    // Keep only last 100 logs
-    if (logs.length > 100) {
-      logs = logs.slice(0, 100);
+    // Store logs in the 'meetings' table under a special "logs-only" record per team, 
+    // OR append to the latest meeting if it exists.
+    
+    // We need teamId. We can get it from the studentId.
+    let teamId = 'unknown';
+    const students = await readDB('students');
+    const student = students.find(s => s.name === logData.studentId || s.id === logData.studentId);
+    if (student && student.teamId) {
+      teamId = student.teamId;
     }
 
-    await fs.writeFile(LOGS_FILE, JSON.stringify(logs, null, 2));
+    const meetings = await findWhere('meetings', m => m.teamId === teamId);
+    let targetMeeting = meetings.sort((a, b) => new Date(b.analyzedAt) - new Date(a.analyzedAt))[0];
+
+    if (!targetMeeting) {
+      // Create a dummy meeting just to hold logs if no meeting exists
+      targetMeeting = {
+        id: crypto.randomUUID(),
+        teamId,
+        audioFilename: 'system-logs',
+        transcript: 'System Anti-Cheat Logs',
+        aiAnalysis: { workingEnvLogs: [] },
+        analyzedAt: new Date().toISOString(),
+      };
+      await insertRecord('meetings', targetMeeting);
+    }
+
+    // Append log
+    const aiAnalysis = targetMeeting.aiAnalysis || {};
+    const workingEnvLogs = aiAnalysis.workingEnvLogs || [];
+    workingEnvLogs.unshift(newLog);
+    
+    if (workingEnvLogs.length > 100) {
+      workingEnvLogs.length = 100;
+    }
+
+    aiAnalysis.workingEnvLogs = workingEnvLogs;
+    await updateRecord('meetings', targetMeeting.id, { aiAnalysis });
 
     return NextResponse.json({ success: true, log: newLog });
   } catch (error) {
@@ -38,15 +57,32 @@ export async function POST(request) {
   }
 }
 
-export async function GET() {
+export async function GET(request) {
   try {
+    const { searchParams } = new URL(request.url);
+    const teamId = searchParams.get('teamId');
+
+    const meetings = await readDB('meetings');
     let logs = [];
-    try {
-      const data = await fs.readFile(LOGS_FILE, 'utf-8');
-      logs = JSON.parse(data);
-    } catch (e) {
-      // file might not exist
+
+    if (teamId) {
+      const teamMeetings = meetings.filter(m => m.teamId === teamId);
+      teamMeetings.forEach(m => {
+        if (m.aiAnalysis?.workingEnvLogs) {
+          logs = logs.concat(m.aiAnalysis.workingEnvLogs);
+        }
+      });
+    } else {
+      meetings.forEach(m => {
+        if (m.aiAnalysis?.workingEnvLogs) {
+          logs = logs.concat(m.aiAnalysis.workingEnvLogs);
+        }
+      });
     }
+
+    // Sort logs by timestamp descending
+    logs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
     return NextResponse.json({ success: true, logs });
   } catch (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
