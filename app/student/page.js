@@ -157,6 +157,7 @@ function StudentDashboardContent() {
                   <Link href={`/student/editor`} className="px-5 py-2.5 bg-indigo-600/10 backdrop-blur border border-indigo-500/30 hover:bg-indigo-600/20 text-indigo-300 font-medium rounded-xl transition-all flex items-center justify-center gap-2 flex-1 lg:flex-none">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>
                     Work Environment
+                  </Link>
                 </>
               )}
             </div>
