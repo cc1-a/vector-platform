@@ -215,6 +215,13 @@ function MeetingContent() {
 
     try {
       await fetch(`/api/meetings/active?teamId=${teamId}`, { method: 'DELETE' });
+      const channel = supabase.channel(`meeting-status-${teamId}`);
+      channel.subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+           await channel.send({ type: 'broadcast', event: 'meeting-ended', payload: {} });
+           supabase.removeChannel(channel);
+        }
+      });
     } catch (e) {}
 
     setIsProcessing(true);
@@ -314,7 +321,16 @@ function MeetingContent() {
               onClick={() => {
                 if (isRecording) endMeeting();
                 else {
-                  fetch(`/api/meetings/active?teamId=${teamId}`, { method: 'DELETE' }).then(() => router.push('/student'));
+                  fetch(`/api/meetings/active?teamId=${teamId}`, { method: 'DELETE' }).then(() => {
+                    const channel = supabase.channel(`meeting-status-${teamId}`);
+                    channel.subscribe(async (status) => {
+                      if (status === 'SUBSCRIBED') {
+                         await channel.send({ type: 'broadcast', event: 'meeting-ended', payload: {} });
+                         supabase.removeChannel(channel);
+                      }
+                    });
+                    router.push('/student');
+                  });
                 }
               }}
               disabled={isProcessing}

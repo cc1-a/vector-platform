@@ -73,38 +73,65 @@ function StudentDashboardContent() {
   useEffect(() => {
     if (!team) return;
     
-    // Poll for active meetings instead of relying on ephemeral WebRTC heartbeats
+    // Poll for active meetings as a fallback
     const checkActiveMeetings = async () => {
       try {
         const res = await fetch(`/api/meetings/active?teamId=${team.id}`);
         const data = await res.json();
-        if (data.success && data.meetings && data.meetings.length > 0) {
-          setLiveMeeting(data.meetings[0].name || 'Team Meeting');
-        } else {
-          setLiveMeeting(null);
-        }
+        // Only update if we don't already have one set by realtime
+        setLiveMeeting(prev => {
+          if (data.success && data.meetings && data.meetings.length > 0) {
+            return data.meetings[0].name || 'Team Meeting';
+          }
+          return prev; // keep realtime state if API fails
+        });
       } catch (err) {
         console.error("Failed to fetch active meetings", err);
       }
     };
 
     checkActiveMeetings(); // initial check
-    const intervalId = setInterval(checkActiveMeetings, 3000);
+    const intervalId = setInterval(checkActiveMeetings, 5000);
+
+    // Supabase Realtime for instant, bulletproof updates across browsers
+    const channel = supabase.channel(`meeting-status-${team.id}`, {
+      config: { broadcast: { self: false } }
+    });
+    
+    channel.on('broadcast', { event: 'meeting-started' }, (msg) => {
+      setLiveMeeting(msg.payload.name);
+    });
+
+    channel.on('broadcast', { event: 'meeting-ended' }, () => {
+      setLiveMeeting(null);
+    });
+
+    channel.subscribe();
 
     return () => {
       clearInterval(intervalId);
+      supabase.removeChannel(channel);
     };
   }, [team]);
 
   const handleStartMeeting = async () => {
     const meetingName = window.prompt("Enter a name for this meeting (e.g., 'Sprint Planning'):", "Weekly Sync");
     if (meetingName) {
-      // Register meeting as active
+      // Register meeting as active via API and Realtime
       try {
         await fetch('/api/meetings/active', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ teamId: team.id, name: meetingName })
+        });
+        
+        // Broadcast to all other team members instantly
+        const channel = supabase.channel(`meeting-status-${team.id}`);
+        channel.subscribe(async (status) => {
+          if (status === 'SUBSCRIBED') {
+             await channel.send({ type: 'broadcast', event: 'meeting-started', payload: { name: meetingName } });
+             supabase.removeChannel(channel);
+          }
         });
       } catch (err) {
         console.error(err);
